@@ -285,9 +285,11 @@ public class ServerSchematicLoader {
             return;
         }
 
-        Path schematicPath = Paths.get(getSchematicPath()).toAbsolutePath();
+        // Contain the name in the player's own folder, as handleNewUpload does: the shared root
+        // let "../Other/x.nbt" overwrite another player's schematic.
+        Path schematicPath = Paths.get(getSchematicPath(), playerName).toAbsolutePath();
 
-        Path path = schematicPath.resolve(playerSchematicId).normalize();
+        Path path = schematicPath.resolve(schematic).normalize();
         if (!path.startsWith(schematicPath)) {
             Create.LOGGER.warn(
                     "Attempted Schematic Upload with directory escape: {}", playerSchematicId);

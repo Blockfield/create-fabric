@@ -51,7 +51,9 @@ public record SchematicUploadPacket(int code, long size, String schematic, byte[
     @Override
     public void handle(ServerPlayer player) {
         if (this.code == BEGIN) {
-            BlockPos pos = ((SchematicTableMenu) player.containerMenu).contentHolder.getBlockPos();
+            // A client can send BEGIN without a schematic table open.
+            if (!(player.containerMenu instanceof SchematicTableMenu menu)) return;
+            BlockPos pos = menu.contentHolder.getBlockPos();
             Create.SCHEMATIC_RECEIVER.handleNewUpload(player, this.schematic, this.size, pos);
         }
         if (this.code == WRITE)
