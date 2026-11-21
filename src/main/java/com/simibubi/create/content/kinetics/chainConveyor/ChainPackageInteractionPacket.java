@@ -1,6 +1,7 @@
 package com.simibubi.create.content.kinetics.chainConveyor;
 
 import com.simibubi.create.AllPackets;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 
@@ -93,8 +94,16 @@ public class ChainPackageInteractionPacket
             return;
         }
 
+        // The client names the package: it must be a package the player really holds, on a
+        // connection that exists, or any item could be minted onto the conveyor.
+        if (!PackageItem.isPackage(insertedPackage)) return;
+        if (!player.isCreative()
+                && !ItemStack.isSameItemSameComponents(player.getMainHandItem(), insertedPackage))
+            return;
+        if (!selectedConnection.equals(BlockPos.ZERO)
+                && !be.connections.contains(selectedConnection)) return;
         ChainConveyorPackage chainConveyorPackage =
-                new ChainConveyorPackage(chainPosition, insertedPackage);
+                new ChainConveyorPackage(chainPosition, insertedPackage.copyWithCount(1));
         if (!be.canAcceptPackagesFor(selectedConnection)) return;
 
         if (!player.isCreative()) {

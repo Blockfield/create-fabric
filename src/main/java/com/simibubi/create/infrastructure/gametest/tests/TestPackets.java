@@ -1,5 +1,8 @@
 package com.simibubi.create.infrastructure.gametest.tests;
 
+import com.mojang.authlib.GameProfile;
+import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllEntityTypes;
 import com.simibubi.create.AllItems;
@@ -11,16 +14,27 @@ import com.simibubi.create.content.equipment.zapper.terrainzapper.PlacementOptio
 import com.simibubi.create.content.equipment.zapper.terrainzapper.TerrainBrushes;
 import com.simibubi.create.content.equipment.zapper.terrainzapper.TerrainTools;
 import com.simibubi.create.content.equipment.zapper.terrainzapper.WorldshaperItem;
+import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
+import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionPacket;
+import com.simibubi.create.content.kinetics.chainConveyor.ChainPackageInteractionPacket;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.schematics.SchematicExport;
 import com.simibubi.create.content.schematics.packet.SchematicUploadPacket;
 import com.simibubi.create.infrastructure.gametest.CreateGameTestHelper;
 import com.simibubi.create.infrastructure.gametest.GameTestGroup;
 
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -31,6 +45,8 @@ import net.minecraft.world.phys.Vec3;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * Serverbound packets that any connected client can send, whatever it holds or looks at: the
@@ -189,6 +205,87 @@ public class TestPackets {
         } finally {
             leave(helper, player);
         }
+        helper.succeed();
+    }
+
+    /** The vanilla mock is always creative, which skips every survival-only cost and check. */
+    private static ServerPlayer survivalPlayerAt(CreateGameTestHelper helper, BlockPos pos) {
+        MinecraftServer server = helper.getLevel().getServer();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "survivor");
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player =
+                new ServerPlayer(server, helper.getLevel(), profile, cookie.clientInformation()) {
+                    @Override
+                    public boolean isSpectator() {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean isCreative() {
+                        return false;
+                    }
+                };
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(pos));
+        player.moveTo(at.x, at.y, at.z);
+        return player;
+    }
+
+    @GameTest(template = "shearing")
+    public static void chainConveyorCannotMintItems(CreateGameTestHelper helper) {
+        BlockPos a = new BlockPos(1, 1, 1);
+        BlockPos b = new BlockPos(4, 1, 1);
+        helper.setBlock(a, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+        helper.setBlock(b, AllBlocks.CHAIN_CONVEYOR.getDefaultState());
+        ChainConveyorBlockEntity conveyor =
+                helper.getBlockEntity(AllBlockEntityTypes.CHAIN_CONVEYOR.get(), a);
+        // Their connection stats exist only once the block entities have ticked.
+        conveyor.prepareStats();
+        helper.getBlockEntity(AllBlockEntityTypes.CHAIN_CONVEYOR.get(), b).prepareStats();
+        BlockPos absA = helper.absolutePos(a);
+        BlockPos absB = helper.absolutePos(b);
+        ServerPlayer player = survivalPlayerAt(helper, new BlockPos(2, 1, 3));
+        player.getInventory().add(new ItemStack(Items.DIRT, 16));
+        ItemStack wrench = AllItems.WRENCH.asStack();
+
+        // The cost is paid in chains, not in whatever stack the client names.
+        new ChainConveyorConnectionPacket(absA, absB, new ItemStack(Items.DIRT), true)
+                .handle(player);
+        helper.assertTrue(conveyor.connections.isEmpty(), "connected for dirt");
+        helper.assertTrue(player.getInventory().countItem(Items.DIRT) == 16, "dirt was consumed");
+
+        // Disconnecting what is not connected refunds nothing.
+        new ChainConveyorConnectionPacket(absA, absB, wrench, false).handle(player);
+        helper.assertTrue(
+                player.getInventory().countItem(Items.CHAIN) == 0, "chains refunded from nothing");
+
+        // Only a package the player holds goes onto the conveyor.
+        new ChainPackageInteractionPacket(absA, BlockPos.ZERO, 0, new ItemStack(Items.DIAMOND, 64))
+                .handle(player);
+        helper.assertTrue(
+                conveyor.getLoopingPackages().isEmpty(), "diamonds minted onto the chain");
+
+        // The honest flow still works: connect for a chain, disconnect for the chain back.
+        player.getInventory().add(new ItemStack(Items.CHAIN, 4));
+        new ChainConveyorConnectionPacket(absA, absB, new ItemStack(Items.CHAIN), true)
+                .handle(player);
+        helper.assertTrue(conveyor.connections.size() == 1, "honest connect refused");
+        helper.assertTrue(
+                player.getInventory().countItem(Items.CHAIN) == 3, "chain cost not charged");
+        new ChainConveyorConnectionPacket(absA, absB, wrench, false).handle(player);
+        helper.assertTrue(conveyor.connections.isEmpty(), "honest disconnect refused");
+        helper.assertTrue(player.getInventory().countItem(Items.CHAIN) == 4, "chain not refunded");
+
+        ItemStack box = PackageItem.containing(List.of(new ItemStack(Items.DIRT)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, box.copy());
+        new ChainPackageInteractionPacket(absA, BlockPos.ZERO, 0, box).handle(player);
+        helper.assertTrue(conveyor.getLoopingPackages().size() == 1, "held package refused");
+        helper.assertTrue(
+                player.getMainHandItem().isEmpty(), "held package not taken from the hand");
+        leave(helper, player);
         helper.succeed();
     }
 }
