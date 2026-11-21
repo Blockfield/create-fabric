@@ -1,6 +1,7 @@
 package com.simibubi.create.content.contraptions.sync;
 
 import com.simibubi.create.AllPackets;
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 
 import io.netty.buffer.ByteBuf;
 
@@ -34,9 +35,27 @@ public record ClientMotionPacket(Vec3 motion, boolean onGround, float limbSwing)
         return AllPackets.CLIENT_MOTION;
     }
 
+    /** Blocks per tick; a rider of the fastest contraption stays far below this. */
+    private static final double MAX_MOTION = 4;
+
+    /** Blocks around the player in which a contraption must be, for its rider to report motion. */
+    private static final double CONTRAPTION_REACH = 4;
+
     @Override
     public void handle(ServerPlayer sender) {
         if (sender == null) return;
+        // The reported motion overrides the server's own, which the "moved too quickly" check
+        // trusts: reject non-finite or fast values and senders far from any contraption.
+        if (!Double.isFinite(motion.x)
+                || !Double.isFinite(motion.y)
+                || !Double.isFinite(motion.z)
+                || !Float.isFinite(limbSwing)
+                || motion.lengthSqr() > MAX_MOTION * MAX_MOTION) return;
+        if (sender.level()
+                .getEntitiesOfClass(
+                        AbstractContraptionEntity.class,
+                        sender.getBoundingBox().inflate(CONTRAPTION_REACH))
+                .isEmpty()) return;
         sender.setDeltaMovement(motion);
         sender.setOnGround(onGround);
         if (onGround) {

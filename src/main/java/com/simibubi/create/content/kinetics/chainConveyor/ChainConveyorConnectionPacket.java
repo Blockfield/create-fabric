@@ -54,6 +54,10 @@ public class ChainConveyorConnectionPacket
     @Override
     protected void applySettings(ServerPlayer player, ChainConveyorBlockEntity be) {
         if (!be.getBlockPos().closerThan(targetPos, maxRange() - 16 + 1)) return;
+        // The cost is matched by item, so a client-chosen stack paid chains with anything; a
+        // disconnect refunded chains whether or not the connection existed (it sends the wrench).
+        if (connect && !chain.is(Items.CHAIN)) return;
+        if (!connect && !be.connections.contains(targetPos.subtract(be.getBlockPos()))) return;
         if (!(be.getLevel().getBlockEntity(targetPos) instanceof ChainConveyorBlockEntity clbe))
             return;
 

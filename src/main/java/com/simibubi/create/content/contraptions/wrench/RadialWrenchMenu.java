@@ -8,15 +8,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllKeys;
 import com.simibubi.create.Create;
-import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
-import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
-import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
-import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
-import com.simibubi.create.content.kinetics.transmission.sequencer.SequencedGearshiftBlock;
-import com.simibubi.create.content.redstone.DirectedDirectionalBlock;
 import com.simibubi.create.foundation.gui.AllIcons;
 
 import dev.engine_room.flywheel.lib.transform.TransformStack;
@@ -30,7 +23,6 @@ import net.createmod.catnip.gui.element.GuiGameElement;
 import net.createmod.catnip.gui.element.RenderElement;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.platform.CatnipServices;
-import net.createmod.catnip.registry.RegisteredObjectsHelper;
 import net.createmod.catnip.theme.Color;
 import net.createmod.ponder.enums.PonderGuiTextures;
 import net.minecraft.client.Minecraft;
@@ -41,7 +33,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -49,8 +40,6 @@ import net.minecraft.world.level.block.state.properties.Property;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,36 +49,18 @@ import javax.annotation.Nullable;
 
 public class RadialWrenchMenu extends AbstractSimiScreen {
 
-    public static final Map<Property<?>, String> VALID_PROPERTIES = new HashMap<>();
+    // Kept here for addons: the rules live in RadialWrenchRules so the server can use them.
+    public static final Map<Property<?>, String> VALID_PROPERTIES =
+            RadialWrenchRules.VALID_PROPERTIES;
 
-    static {
-        registerRotationProperty(RotatedPillarKineticBlock.AXIS, "Axis");
-        registerRotationProperty(DirectionalKineticBlock.FACING, "Facing");
-        registerRotationProperty(HorizontalAxisKineticBlock.HORIZONTAL_AXIS, "Axis");
-        registerRotationProperty(HorizontalKineticBlock.HORIZONTAL_FACING, "Facing");
-        registerRotationProperty(HopperBlock.FACING, "Facing");
-        registerRotationProperty(DirectedDirectionalBlock.TARGET, "Target");
-
-        registerRotationProperty(SequencedGearshiftBlock.VERTICAL, "Vertical");
-    }
-
-    public static final Set<ResourceLocation> BLOCK_BLACKLIST = new HashSet<>();
-
-    static {
-        registerBlacklistedBlock(AllBlocks.LARGE_WATER_WHEEL.getId());
-        registerBlacklistedBlock(AllBlocks.WATER_WHEEL_STRUCTURAL.getId());
-    }
+    public static final Set<ResourceLocation> BLOCK_BLACKLIST = RadialWrenchRules.BLOCK_BLACKLIST;
 
     public static void registerRotationProperty(Property<?> property, String label) {
-        if (VALID_PROPERTIES.containsKey(property)) return;
-
-        VALID_PROPERTIES.put(property, label);
+        RadialWrenchRules.registerRotationProperty(property, label);
     }
 
     public static void registerBlacklistedBlock(ResourceLocation location) {
-        if (BLOCK_BLACKLIST.contains(location)) return;
-
-        BLOCK_BLACKLIST.add(location);
+        RadialWrenchRules.registerBlacklistedBlock(location);
     }
 
     private final BlockState state;
@@ -112,8 +83,7 @@ public class RadialWrenchMenu extends AbstractSimiScreen {
 
     public static Optional<RadialWrenchMenu> tryCreateFor(
             BlockState state, BlockPos pos, @Nullable Level level) {
-        if (BLOCK_BLACKLIST.contains(RegisteredObjectsHelper.getKeyOrThrow(state.getBlock())))
-            return Optional.empty();
+        if (RadialWrenchRules.isBlacklisted(state)) return Optional.empty();
 
         var propertiesForState =
                 VALID_PROPERTIES.entrySet().stream()

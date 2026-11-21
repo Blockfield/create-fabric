@@ -4,6 +4,7 @@ import com.simibubi.create.infrastructure.gametest.tests.TestContraptions;
 import com.simibubi.create.infrastructure.gametest.tests.TestFluids;
 import com.simibubi.create.infrastructure.gametest.tests.TestItems;
 import com.simibubi.create.infrastructure.gametest.tests.TestMisc;
+import com.simibubi.create.infrastructure.gametest.tests.TestPackets;
 import com.simibubi.create.infrastructure.gametest.tests.TestProcessing;
 
 import net.minecraft.gametest.framework.GameTestGenerator;
@@ -17,6 +18,7 @@ public class CreateGameTests {
         TestFluids.class,
         TestItems.class,
         TestMisc.class,
+        TestPackets.class,
         TestProcessing.class
     };
 
