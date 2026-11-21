@@ -45,9 +45,12 @@ public record RadialWrenchMenuSubmitPacket(BlockPos blockPos, BlockState newStat
         if (player.distanceToSqr(Vec3.atCenterOf(blockPos)) > reach * reach) return;
         if (!level.mayInteract(player, blockPos)) return;
 
-        if (!level.getBlockState(blockPos).is(newState.getBlock())) return;
+        // Only the menu's rotation properties of a menu-eligible block: matching the block type
+        // alone let a client write any other property (slab TYPE=double, waterlogged, powered).
+        BlockState allowed = RadialWrenchRules.apply(level.getBlockState(blockPos), newState);
+        if (allowed == null) return;
 
-        BlockState updatedState = Block.updateFromNeighbourShapes(newState, level, blockPos);
+        BlockState updatedState = Block.updateFromNeighbourShapes(allowed, level, blockPos);
         KineticBlockEntity.switchToBlockState(level, blockPos, updatedState);
 
         IWrenchable.playRotateSound(level, blockPos);

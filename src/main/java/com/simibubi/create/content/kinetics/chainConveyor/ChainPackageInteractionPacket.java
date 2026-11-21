@@ -59,6 +59,7 @@ public class ChainPackageInteractionPacket
 
     @Override
     protected void applySettings(ServerPlayer player, ChainConveyorBlockEntity be) {
+        if (!Float.isFinite(chainPosition)) return;
         if (insertedPackage.isEmpty()) {
 
             float bestDiff = Float.POSITIVE_INFINITY;

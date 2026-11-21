@@ -50,6 +50,8 @@ public record SchematicUploadPacket(int code, long size, String schematic, byte[
 
     @Override
     public void handle(ServerPlayer player) {
+        // The codec reads both fields as nullable: only the honest constructors above set them.
+        if (this.schematic == null || (this.code == WRITE && this.data == null)) return;
         if (this.code == BEGIN) {
             // A client can send BEGIN without a schematic table open.
             if (!(player.containerMenu instanceof SchematicTableMenu menu)) return;

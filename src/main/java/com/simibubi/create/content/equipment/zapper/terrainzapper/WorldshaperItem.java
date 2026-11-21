@@ -100,11 +100,17 @@ public class WorldshaperItem extends ZapperItem {
             TerrainTools tool,
             PlacementOptions placement) {
         // Only the screen clamps the sizes; an unclamped client value would make activate() walk
-        // an arbitrarily large volume.
+        // an arbitrarily large volume. Surface and Cluster send two flags in Y and Z (0 = on,
+        // 1 = off) that are not sizes, so they keep their own range.
         Brush shape = brush.get();
         brushParamX = Mth.clamp(brushParamX, shape.getMin(0), shape.getMax(0));
-        brushParamY = Mth.clamp(brushParamY, shape.getMin(1), shape.getMax(1));
-        brushParamZ = Mth.clamp(brushParamZ, shape.getMin(2), shape.getMax(2));
+        if (shape.hasConnectivityOptions()) {
+            brushParamY = Mth.clamp(brushParamY, 0, 1);
+            brushParamZ = Mth.clamp(brushParamZ, 0, 1);
+        } else {
+            brushParamY = Mth.clamp(brushParamY, shape.getMin(1), shape.getMax(1));
+            brushParamZ = Mth.clamp(brushParamZ, shape.getMin(2), shape.getMax(2));
+        }
         stack.set(AllDataComponents.PLACEMENT_PATTERN, pattern);
         stack.set(AllDataComponents.SHAPER_BRUSH, brush);
         stack.set(

@@ -10,22 +10,27 @@ import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.sync.ClientMotionPacket;
 import com.simibubi.create.content.contraptions.wrench.RadialWrenchMenuSubmitPacket;
 import com.simibubi.create.content.equipment.zapper.PlacementPatterns;
+import com.simibubi.create.content.equipment.zapper.terrainzapper.DynamicBrush;
 import com.simibubi.create.content.equipment.zapper.terrainzapper.PlacementOptions;
 import com.simibubi.create.content.equipment.zapper.terrainzapper.TerrainBrushes;
 import com.simibubi.create.content.equipment.zapper.terrainzapper.TerrainTools;
 import com.simibubi.create.content.equipment.zapper.terrainzapper.WorldshaperItem;
+import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionPacket;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainPackageInteractionPacket;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.schematics.SchematicExport;
 import com.simibubi.create.content.schematics.packet.SchematicUploadPacket;
+import com.simibubi.create.content.schematics.table.SchematicTableBlockEntity;
+import com.simibubi.create.foundation.fabric.MenuUtil;
 import com.simibubi.create.infrastructure.gametest.CreateGameTestHelper;
 import com.simibubi.create.infrastructure.gametest.GameTestGroup;
 
 import io.netty.channel.embedded.EmbeddedChannel;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -37,6 +42,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -72,8 +78,9 @@ public class TestPackets {
     public static void radialWrenchNeedsWrenchBuilderAndReach(CreateGameTestHelper helper) {
         BlockPos block = new BlockPos(1, 1, 1);
         BlockPos standing = new BlockPos(3, 1, 3);
-        BlockState bottom = Blocks.OAK_SLAB.defaultBlockState();
-        BlockState top = bottom.setValue(SlabBlock.TYPE, SlabType.TOP);
+        // A hopper's FACING is one of the properties the radial menu really rotates.
+        BlockState bottom = Blocks.HOPPER.defaultBlockState();
+        BlockState top = bottom.setValue(HopperBlock.FACING, Direction.NORTH);
         helper.setBlock(block, bottom);
         BlockPos abs = helper.absolutePos(block);
         RadialWrenchMenuSubmitPacket packet = new RadialWrenchMenuSubmitPacket(abs, top);
@@ -108,6 +115,58 @@ public class TestPackets {
                 playerAt(helper, standing, GameType.CREATIVE, AllItems.WRENCH.asStack());
         packet.handle(builder);
         helper.assertBlockState(block, state -> state == top, () -> "builder with wrench refused");
+        leave(helper, builder);
+        helper.succeed();
+    }
+
+    @GameTest(template = "shearing")
+    public static void radialWrenchWritesOnlyMenuProperties(CreateGameTestHelper helper) {
+        BlockPos slab = new BlockPos(1, 1, 1);
+        BlockPos hopper = new BlockPos(3, 1, 1);
+        BlockPos wheel = new BlockPos(1, 1, 3);
+        BlockState bottom = Blocks.OAK_SLAB.defaultBlockState();
+        BlockState hopperDown = Blocks.HOPPER.defaultBlockState();
+        BlockState wheelY = AllBlocks.LARGE_WATER_WHEEL.getDefaultState();
+        helper.setBlock(slab, bottom);
+        helper.setBlock(hopper, hopperDown);
+        helper.setBlock(wheel, wheelY);
+        // A survival builder with a wrench in reach: allowed to rotate, nothing else.
+        ServerPlayer builder =
+                playerAt(
+                        helper,
+                        new BlockPos(3, 1, 3),
+                        GameType.SURVIVAL,
+                        AllItems.WRENCH.asStack());
+
+        // The menu never offers a slab a different type or waterlogging.
+        new RadialWrenchMenuSubmitPacket(
+                        helper.absolutePos(slab), bottom.setValue(SlabBlock.TYPE, SlabType.DOUBLE))
+                .handle(builder);
+        new RadialWrenchMenuSubmitPacket(
+                        helper.absolutePos(slab), bottom.setValue(SlabBlock.WATERLOGGED, true))
+                .handle(builder);
+        helper.assertBlockState(slab, state -> state == bottom, () -> "slab rewritten");
+
+        // A rotation goes through, but a forged second property riding along does not.
+        new RadialWrenchMenuSubmitPacket(
+                        helper.absolutePos(hopper),
+                        hopperDown
+                                .setValue(HopperBlock.FACING, Direction.NORTH)
+                                .setValue(HopperBlock.ENABLED, false))
+                .handle(builder);
+        helper.assertBlockState(
+                hopper,
+                state ->
+                        state.getValue(HopperBlock.FACING) == Direction.NORTH
+                                && state.getValue(HopperBlock.ENABLED),
+                () -> "hopper: " + helper.getBlockState(hopper));
+
+        // Blacklisted blocks are refused even though they have a rotation property.
+        new RadialWrenchMenuSubmitPacket(
+                        helper.absolutePos(wheel),
+                        wheelY.setValue(RotatedPillarKineticBlock.AXIS, Direction.Axis.X))
+                .handle(builder);
+        helper.assertBlockState(wheel, state -> state == wheelY, () -> "water wheel rotated");
         leave(helper, builder);
         helper.succeed();
     }
@@ -167,6 +226,45 @@ public class TestPackets {
     }
 
     @GameTest(template = "shearing")
+    public static void worldshaperKeepsConnectivityFlags(CreateGameTestHelper helper) {
+        for (TerrainBrushes brush :
+                new TerrainBrushes[] {TerrainBrushes.Surface, TerrainBrushes.Cluster}) {
+            ItemStack stack = AllItems.WORLDSHAPER.asStack();
+            // 0 means "on" for follow diagonals (Y) and across materials (Z); X is the range.
+            WorldshaperItem.configureSettings(
+                    stack,
+                    PlacementPatterns.Solid,
+                    brush,
+                    1_000_000,
+                    0,
+                    0,
+                    TerrainTools.Replace,
+                    PlacementOptions.Merged);
+            BlockPos params = stack.get(AllDataComponents.SHAPER_BRUSH_PARAMS);
+            helper.assertTrue(
+                    params.getX() == DynamicBrush.MAX_RADIUS,
+                    brush + " range not clamped: " + params);
+            helper.assertTrue(
+                    params.getY() == 0 && params.getZ() == 0, brush + " flags changed: " + params);
+
+            WorldshaperItem.configureSettings(
+                    stack,
+                    PlacementPatterns.Solid,
+                    brush,
+                    3,
+                    7,
+                    -4,
+                    TerrainTools.Replace,
+                    PlacementOptions.Merged);
+            params = stack.get(AllDataComponents.SHAPER_BRUSH_PARAMS);
+            helper.assertTrue(
+                    params.getX() == 3 && params.getY() == 1 && params.getZ() == 0,
+                    brush + " flags not limited to 0/1: " + params);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "shearing")
     public static void instantSchematicStaysInOwnFolder(CreateGameTestHelper helper)
             throws IOException {
         Path other = SchematicExport.SCHEMATICS.resolve("uploaded/Other");
@@ -189,6 +287,31 @@ public class TestPackets {
             helper.assertTrue(!Files.exists(escaped), "wrote into another player's folder");
         } finally {
             Files.deleteIfExists(escaped);
+            leave(helper, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "shearing")
+    public static void schematicUploadNullFieldsAreIgnored(CreateGameTestHelper helper) {
+        BlockPos table = new BlockPos(1, 1, 1);
+        helper.setBlock(table, AllBlocks.SCHEMATIC_TABLE.getDefaultState());
+        SchematicTableBlockEntity be =
+                helper.getBlockEntity(AllBlockEntityTypes.SCHEMATIC_TABLE.get(), table);
+        ServerPlayer player =
+                playerAt(helper, new BlockPos(3, 1, 3), GameType.CREATIVE, ItemStack.EMPTY);
+        MenuUtil.open(player, be, be::sendToMenu);
+        try {
+            // The codec decodes both fields as nullable; these used to throw NullPointerException.
+            new SchematicUploadPacket(SchematicUploadPacket.BEGIN, 10, null, null).handle(player);
+            SchematicUploadPacket.begin("nulls.nbt", 10).handle(player);
+            new SchematicUploadPacket(SchematicUploadPacket.WRITE, 0, "nulls.nbt", null)
+                    .handle(player);
+            new SchematicUploadPacket(SchematicUploadPacket.FINISH, 0, null, null).handle(player);
+        } catch (NullPointerException e) {
+            helper.fail("null schematic field threw " + e);
+        } finally {
+            Create.SCHEMATIC_RECEIVER.shutdown();
             leave(helper, player);
         }
         helper.succeed();
@@ -281,6 +404,12 @@ public class TestPackets {
 
         ItemStack box = PackageItem.containing(List.of(new ItemStack(Items.DIRT)));
         player.setItemInHand(InteractionHand.MAIN_HAND, box.copy());
+        // A non-finite position would be stored in the conveyor.
+        new ChainPackageInteractionPacket(absA, BlockPos.ZERO, Float.NaN, box).handle(player);
+        new ChainPackageInteractionPacket(absA, BlockPos.ZERO, Float.POSITIVE_INFINITY, box)
+                .handle(player);
+        helper.assertTrue(conveyor.getLoopingPackages().isEmpty(), "non-finite position stored");
+        helper.assertTrue(!player.getMainHandItem().isEmpty(), "package taken for a bad position");
         new ChainPackageInteractionPacket(absA, BlockPos.ZERO, 0, box).handle(player);
         helper.assertTrue(conveyor.getLoopingPackages().size() == 1, "held package refused");
         helper.assertTrue(
