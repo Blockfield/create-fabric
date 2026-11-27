@@ -19,11 +19,17 @@ import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionPacket;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainPackageInteractionPacket;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmPlacementPacket;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.depot.EjectorBlock;
+import com.simibubi.create.content.logistics.depot.EjectorBlockEntity;
+import com.simibubi.create.content.logistics.depot.EjectorPlacementPacket;
 import com.simibubi.create.content.schematics.SchematicExport;
 import com.simibubi.create.content.schematics.packet.SchematicUploadPacket;
 import com.simibubi.create.content.schematics.table.SchematicTableBlockEntity;
 import com.simibubi.create.foundation.fabric.MenuUtil;
+import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.simibubi.create.infrastructure.gametest.CreateGameTestHelper;
 import com.simibubi.create.infrastructure.gametest.GameTestGroup;
 
@@ -32,6 +38,8 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
@@ -415,6 +423,124 @@ public class TestPackets {
         helper.assertTrue(
                 player.getMainHandItem().isEmpty(), "held package not taken from the hand");
         leave(helper, player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "shearing")
+    public static void armPlacementNeedsBuilderAndReach(CreateGameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        BlockPos standing = new BlockPos(3, 1, 3);
+        helper.setBlock(pos, AllBlocks.MECHANICAL_ARM.getDefaultState());
+        ArmBlockEntity arm = helper.getBlockEntity(AllBlockEntityTypes.MECHANICAL_ARM.get(), pos);
+        BlockPos abs = helper.absolutePos(pos);
+
+        ListTag forged = new ListTag();
+        CompoundTag entry = new CompoundTag();
+        entry.putString("Type", "forged");
+        forged.add(entry);
+        ArmPlacementPacket packet = new ArmPlacementPacket(forged, abs);
+
+        ServerPlayer adventure = playerAt(helper, standing, GameType.ADVENTURE, ItemStack.EMPTY);
+        packet.handle(adventure);
+        helper.assertTrue(
+                !forged.equals(
+                        arm.getUpdateTag(helper.getLevel().registryAccess())
+                                .get("InteractionPoints")),
+                "adventure rewrote arm points");
+        leave(helper, adventure);
+
+        ServerPlayer spectator = playerAt(helper, standing, GameType.SPECTATOR, ItemStack.EMPTY);
+        packet.handle(spectator);
+        helper.assertTrue(
+                !forged.equals(
+                        arm.getUpdateTag(helper.getLevel().registryAccess())
+                                .get("InteractionPoints")),
+                "spectator rewrote arm points");
+        leave(helper, spectator);
+
+        ServerPlayer far = playerAt(helper, standing.south(30), GameType.SURVIVAL, ItemStack.EMPTY);
+        packet.handle(far);
+        helper.assertTrue(
+                !forged.equals(
+                        arm.getUpdateTag(helper.getLevel().registryAccess())
+                                .get("InteractionPoints")),
+                "far player rewrote arm points");
+        leave(helper, far);
+
+        ServerPlayer builder = playerAt(helper, standing, GameType.SURVIVAL, ItemStack.EMPTY);
+        packet.handle(builder);
+        helper.assertTrue(
+                forged.equals(
+                        arm.getUpdateTag(helper.getLevel().registryAccess())
+                                .get("InteractionPoints")),
+                "nearby builder arm placement refused");
+        leave(helper, builder);
+        helper.succeed();
+    }
+
+    @GameTest(template = "shearing")
+    public static void ejectorPlacementNeedsBuilderReachAndValidFacing(
+            CreateGameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        BlockPos standing = new BlockPos(3, 1, 3);
+        BlockState initial =
+                AllBlocks.WEIGHTED_EJECTOR
+                        .getDefaultState()
+                        .setValue(EjectorBlock.HORIZONTAL_FACING, Direction.NORTH);
+        helper.setBlock(pos, initial);
+        EjectorBlockEntity ejector =
+                helper.getBlockEntity(AllBlockEntityTypes.WEIGHTED_EJECTOR.get(), pos);
+        BlockPos abs = helper.absolutePos(pos);
+
+        EjectorPlacementPacket packet = new EjectorPlacementPacket(5, 2, abs, Direction.EAST);
+
+        ServerPlayer adventure = playerAt(helper, standing, GameType.ADVENTURE, ItemStack.EMPTY);
+        packet.handle(adventure);
+        helper.assertBlockState(
+                pos,
+                s -> s.getValue(EjectorBlock.HORIZONTAL_FACING) == Direction.NORTH,
+                () -> "adventure rotated ejector");
+        leave(helper, adventure);
+
+        ServerPlayer spectator = playerAt(helper, standing, GameType.SPECTATOR, ItemStack.EMPTY);
+        packet.handle(spectator);
+        helper.assertBlockState(
+                pos,
+                s -> s.getValue(EjectorBlock.HORIZONTAL_FACING) == Direction.NORTH,
+                () -> "spectator rotated ejector");
+        leave(helper, spectator);
+
+        ServerPlayer far = playerAt(helper, standing.south(30), GameType.SURVIVAL, ItemStack.EMPTY);
+        packet.handle(far);
+        helper.assertBlockState(
+                pos,
+                s -> s.getValue(EjectorBlock.HORIZONTAL_FACING) == Direction.NORTH,
+                () -> "far player rotated ejector");
+        leave(helper, far);
+
+        ServerPlayer builder = playerAt(helper, standing, GameType.SURVIVAL, ItemStack.EMPTY);
+        // Non-horizontal facing used to throw IllegalArgumentException on
+        // EjectorBlock.HORIZONTAL_FACING.
+        new EjectorPlacementPacket(5, 2, abs, Direction.UP).handle(builder);
+        helper.assertBlockState(
+                pos,
+                s -> s.getValue(EjectorBlock.HORIZONTAL_FACING) == Direction.NORTH,
+                () -> "vertical facing accepted");
+
+        // Huge distances are clamped to the configured max ejector distance.
+        int max = AllConfigs.server().kinetics.maxEjectorDistance.get();
+        new EjectorPlacementPacket(9999, 9999, abs, Direction.EAST).handle(builder);
+        helper.assertBlockState(
+                pos,
+                s -> s.getValue(EjectorBlock.HORIZONTAL_FACING) == Direction.EAST,
+                () -> "nearby builder ejector placement refused");
+        int expectedV = Math.min(9999, max);
+        int expectedH = Math.max(1, expectedV);
+        helper.assertTrue(
+                ejector.getTargetPosition()
+                        .equals(abs.relative(Direction.EAST, expectedH).above(expectedV)),
+                "ejector target not clamped: " + ejector.getTargetPosition());
+        leave(helper, builder);
         helper.succeed();
     }
 }

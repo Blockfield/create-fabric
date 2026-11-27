@@ -2,6 +2,8 @@ package com.simibubi.create.content.logistics.depot;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllPackets;
+import com.simibubi.create.foundation.utility.AdventureUtil;
+import com.simibubi.create.infrastructure.config.AllConfigs;
 
 import io.netty.buffer.ByteBuf;
 
@@ -15,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,12 +43,19 @@ public record EjectorPlacementPacket(int h, int v, BlockPos pos, Direction facin
 
     @Override
     public void handle(ServerPlayer player) {
+        if (player == null || player.isSpectator() || AdventureUtil.isAdventure(player)) return;
         Level world = player.level();
         if (!world.isLoaded(pos)) return;
+        if (!pos.closerThan(player.blockPosition(), 20)) return;
+        if (!world.mayInteract(player, pos)) return;
+        if (facing == null || !facing.getAxis().isHorizontal()) return;
+        int max = AllConfigs.server().kinetics.maxEjectorDistance.get();
+        int clampedH = Mth.clamp(h, 1, max);
+        int clampedV = Mth.clamp(v, -max, max);
         BlockEntity blockEntity = world.getBlockEntity(pos);
         BlockState state = world.getBlockState(pos);
-        if (blockEntity instanceof EjectorBlockEntity)
-            ((EjectorBlockEntity) blockEntity).setTarget(h, v);
+        if (blockEntity instanceof EjectorBlockEntity ejector)
+            ejector.setTarget(clampedH, clampedV);
         if (AllBlocks.WEIGHTED_EJECTOR.has(state))
             world.setBlockAndUpdate(pos, state.setValue(EjectorBlock.HORIZONTAL_FACING, facing));
     }

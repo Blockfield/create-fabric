@@ -1,6 +1,7 @@
 package com.simibubi.create.content.kinetics.mechanicalArm;
 
 import com.simibubi.create.AllPackets;
+import com.simibubi.create.foundation.utility.AdventureUtil;
 
 import io.netty.buffer.ByteBuf;
 
@@ -44,8 +45,12 @@ public record ArmPlacementPacket(ListTag tag, BlockPos pos) implements Serverbou
 
     @Override
     public void handle(ServerPlayer player) {
+        if (player == null || player.isSpectator() || AdventureUtil.isAdventure(player)) return;
+        if (this.tag == null) return;
         Level world = player.level();
         if (!world.isLoaded(pos)) return;
+        if (!pos.closerThan(player.blockPosition(), 20)) return;
+        if (!world.mayInteract(player, pos)) return;
         BlockEntity blockEntity = world.getBlockEntity(pos);
         if (!(blockEntity instanceof ArmBlockEntity arm)) return;
 
