@@ -534,8 +534,11 @@ public class TestPackets {
                 pos,
                 s -> s.getValue(EjectorBlock.HORIZONTAL_FACING) == Direction.EAST,
                 () -> "nearby builder ejector placement refused");
+        int expectedV = Math.min(9999, max);
+        int expectedH = Math.max(1, expectedV);
         helper.assertTrue(
-                ejector.getTargetPosition().equals(abs.relative(Direction.EAST, max).above(max)),
+                ejector.getTargetPosition()
+                        .equals(abs.relative(Direction.EAST, expectedH).above(expectedV)),
                 "ejector target not clamped: " + ejector.getTargetPosition());
         leave(helper, builder);
         helper.succeed();
