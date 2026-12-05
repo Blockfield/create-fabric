@@ -42,7 +42,6 @@ import net.minecraft.world.level.GrassColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
@@ -62,7 +61,8 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 public abstract class CopycatBlock extends Block
-        implements IBE<CopycatBlockEntity>,
+        implements ICopycatBlock,
+                IBE<CopycatBlockEntity>,
                 IWrenchable,
                 CustomFrictionBlock,
                 CustomSoundTypeBlock,
@@ -208,7 +208,7 @@ public abstract class CopycatBlock extends Block
         if (!(item.getItem() instanceof BlockItem bi)) return null;
 
         Block block = bi.getBlock();
-        if (block instanceof CopycatBlock) return null;
+        if (block instanceof ICopycatBlock) return null;
 
         BlockState appliedState = block.defaultBlockState();
         boolean hardCodedAllow = isAcceptedRegardless(appliedState);
@@ -324,9 +324,7 @@ public abstract class CopycatBlock extends Block
     //
 
     public static BlockState getMaterial(BlockGetter reader, BlockPos targetPos) {
-        if (reader.getBlockEntity(targetPos) instanceof CopycatBlockEntity cbe)
-            return cbe.getMaterial();
-        return Blocks.AIR.defaultBlockState();
+        return ICopycatBlock.getMaterial(reader, targetPos);
     }
 
     public boolean canFaceBeOccluded(BlockState state, Direction face) {

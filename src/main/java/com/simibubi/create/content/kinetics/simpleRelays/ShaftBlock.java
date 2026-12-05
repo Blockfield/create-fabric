@@ -40,7 +40,10 @@ public class ShaftBlock extends AbstractSimpleShaftBlock implements EncasableBlo
     }
 
     public static boolean isShaft(BlockState state) {
-        return AllBlocks.SHAFT.has(state);
+        return AllBlocks.SHAFT.has(state)
+                || state.getBlock()
+                        instanceof
+                        com.simibubi.create.content.decoration.copycat.shapes.CopycatShaftBlock;
     }
 
     @Override

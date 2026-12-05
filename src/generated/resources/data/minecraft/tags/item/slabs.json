@@ -1,5 +1,6 @@
 {
   "values": [
+    "create:copycat_slab",
     "create:cut_granite_slab",
     "create:polished_cut_granite_slab",
     "create:cut_granite_brick_slab",

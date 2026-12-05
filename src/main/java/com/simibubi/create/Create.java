@@ -107,6 +107,7 @@ public class Create implements ModInitializer {
         AllDisplaySources.register();
         AllDisplayTargets.register();
         AllBlocks.register();
+        com.simibubi.create.content.decoration.copycat.AllCopycatBlocks.register();
         AllItems.register();
         AllFluids.register();
         AllPaletteBlocks.register();

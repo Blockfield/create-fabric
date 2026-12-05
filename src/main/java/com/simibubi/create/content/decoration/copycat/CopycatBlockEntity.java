@@ -29,13 +29,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import java.util.List;
 
 public class CopycatBlockEntity extends SmartBlockEntity
-        implements SpecialBlockEntityItemRequirement,
+        implements ICopycatBlockEntity,
+                SpecialBlockEntityItemRequirement,
                 TransformableBlockEntity,
                 PartialSafeNBT,
                 RenderDataBlockEntity {
 
-    private BlockState material;
-    private ItemStack consumedItem;
+    protected BlockState material;
+    protected ItemStack consumedItem;
 
     public CopycatBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -59,7 +60,7 @@ public class CopycatBlockEntity extends SmartBlockEntity
                 BlockPos neighbour = worldPosition.relative(side);
                 BlockState neighbourState = level.getBlockState(neighbour);
                 if (neighbourState != wrapperState) continue;
-                if (!(level.getBlockEntity(neighbour) instanceof CopycatBlockEntity cbe)) continue;
+                if (!(level.getBlockEntity(neighbour) instanceof ICopycatBlockEntity cbe)) continue;
                 BlockState otherMaterial = cbe.getMaterial();
                 if (!otherMaterial.is(blockState.getBlock())) continue;
                 blockState = otherMaterial;
@@ -108,7 +109,7 @@ public class CopycatBlockEntity extends SmartBlockEntity
         setChanged();
     }
 
-    private void redraw() {
+    protected void redraw() {
         // fabric: no need for requestModelDataUpdate
         if (hasLevel()) {
             level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 16);
@@ -149,7 +150,7 @@ public class CopycatBlockEntity extends SmartBlockEntity
         if (material != null && !clientPacket) {
             BlockState blockState = getBlockState();
             if (blockState == null) return;
-            if (!(blockState.getBlock() instanceof CopycatBlock cb)) return;
+            if (!(blockState.getBlock() instanceof ICopycatBlock cb)) return;
             BlockState acceptedBlockState =
                     cb.getAcceptedBlockState(level, worldPosition, consumedItem, null);
             if (acceptedBlockState != null && material.is(acceptedBlockState.getBlock())) return;
@@ -189,7 +190,7 @@ public class CopycatBlockEntity extends SmartBlockEntity
     }
 
     @Override
-    public BlockState getRenderData() {
+    public Object getRenderData() {
         return material;
     }
 }

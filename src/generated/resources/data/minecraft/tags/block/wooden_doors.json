@@ -4,6 +4,7 @@
     "create:brass_door",
     "create:copper_door",
     "create:train_door",
-    "create:framed_glass_door"
+    "create:framed_glass_door",
+    "create:copycat_door"
   ]
 }

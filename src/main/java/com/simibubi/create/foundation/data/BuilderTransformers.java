@@ -157,6 +157,13 @@ public class BuilderTransformers {
     }
 
     public static <B extends CopycatBlock, P> NonNullUnaryOperator<BlockBuilder<B, P>> copycat() {
+        return copycatShape();
+    }
+
+    public static <
+                    B extends Block & com.simibubi.create.content.decoration.copycat.ICopycatBlock,
+                    P>
+            NonNullUnaryOperator<BlockBuilder<B, P>> copycatShape() {
         return b ->
                 b.initialProperties(SharedProperties::softMetal)
                         .blockstate(
