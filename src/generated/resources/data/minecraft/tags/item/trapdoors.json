@@ -1,6 +1,8 @@
 {
   "values": [
     "create:train_trapdoor",
-    "create:framed_glass_trapdoor"
+    "create:framed_glass_trapdoor",
+    "create:copycat_trapdoor",
+    "create:copycat_iron_trapdoor"
   ]
 }

@@ -1108,8 +1108,160 @@ public class AllBlockEntityTypes {
     public static final BlockEntityEntry<CopycatBlockEntity> COPYCAT =
             REGISTRATE
                     .blockEntity("copycat", CopycatBlockEntity::new)
-                    .validBlocks(AllBlocks.COPYCAT_PANEL, AllBlocks.COPYCAT_STEP)
+                    .validBlocks(
+                            AllBlocks.COPYCAT_PANEL,
+                            AllBlocks.COPYCAT_STEP,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_BLOCK,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_GHOST_BLOCK,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_STAIRS,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_VERTICAL_STAIRS,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_VERTICAL_STEP,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_BEAM,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_LAYER,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_SLICE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_VERTICAL_SLICE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_CORNER_SLICE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_HALF_PANEL,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_SLOPE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_VERTICAL_SLOPE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_SLOPE_LAYER,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_FLAT_PANE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_FENCE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_FENCE_GATE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_WALL,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_PANE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_DOOR,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_IRON_DOOR,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_TRAPDOOR,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_IRON_TRAPDOOR,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_WOODEN_BUTTON,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_STONE_BUTTON,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_WOODEN_PRESSURE_PLATE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_STONE_PRESSURE_PLATE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_LIGHT_WEIGHTED_PRESSURE_PLATE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_HEAVY_WEIGHTED_PRESSURE_PLATE,
+                            com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                    .COPYCAT_LADDER)
                     .register();
+
+    public static final BlockEntityEntry<
+                    com.simibubi.create.content.decoration.copycat.MultiStateCopycatBlockEntity>
+            MULTI_STATE_COPYCAT =
+                    REGISTRATE
+                            .blockEntity(
+                                    "multi_state_copycat",
+                                    com.simibubi.create.content.decoration.copycat
+                                                    .MultiStateCopycatBlockEntity
+                                            ::new)
+                            .validBlocks(
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_SLAB,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_BYTE,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_BYTE_PANEL,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_BOARD,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_BOX,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_CATWALK,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_HALF_LAYER,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_VERTICAL_HALF_LAYER,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_STACKED_HALF_LAYER)
+                            .register();
+
+    public static final BlockEntityEntry<
+                    com.simibubi.create.content.decoration.copycat.shapes
+                            .CopycatSlidingDoorBlockEntity>
+            COPYCAT_SLIDING_DOOR =
+                    REGISTRATE
+                            .blockEntity(
+                                    "copycat_sliding_door",
+                                    com.simibubi.create.content.decoration.copycat.shapes
+                                                    .CopycatSlidingDoorBlockEntity
+                                            ::new)
+                            .renderer(
+                                    () ->
+                                            com.simibubi.create.content.decoration.copycat.shapes
+                                                            .CopycatSlidingDoorRenderer
+                                                    ::new)
+                            .validBlocks(
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_SLIDING_DOOR,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_FOLDING_DOOR)
+                            .register();
+
+    public static final BlockEntityEntry<
+                    com.simibubi.create.content.decoration.copycat.shapes
+                            .CopycatFluidPipeBlockEntity>
+            COPYCAT_FLUID_PIPE =
+                    REGISTRATE
+                            .blockEntity(
+                                    "copycat_fluid_pipe",
+                                    com.simibubi.create.content.decoration.copycat.shapes
+                                                    .CopycatFluidPipeBlockEntity
+                                            ::new)
+                            .validBlocks(
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_FLUID_PIPE)
+                            .register();
+
+    public static final BlockEntityEntry<
+                    com.simibubi.create.content.decoration.copycat.shapes.CopycatKineticBlockEntity>
+            COPYCAT_KINETIC =
+                    REGISTRATE
+                            .blockEntity(
+                                    "copycat_kinetic",
+                                    com.simibubi.create.content.decoration.copycat.shapes
+                                                    .CopycatKineticBlockEntity
+                                            ::new)
+                            .renderer(
+                                    () ->
+                                            com.simibubi.create.content.decoration.copycat.shapes
+                                                            .CopycatKineticBlockEntityRenderer
+                                                    ::new)
+                            .validBlocks(
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_SHAFT,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_COGWHEEL,
+                                    com.simibubi.create.content.decoration.copycat.AllCopycatBlocks
+                                            .COPYCAT_LARGE_COGWHEEL)
+                            .register();
 
     public static final BlockEntityEntry<FlapDisplayBlockEntity> FLAP_DISPLAY =
             REGISTRATE

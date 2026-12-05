@@ -61,8 +61,12 @@ public class SlidingDoorBlockEntity extends SmartBlockEntity {
         return state.getOptionalValue(SlidingDoorBlock.VISIBLE).orElse(true);
     }
 
-    protected boolean shouldRenderSpecial(BlockState state) {
+    public boolean shouldRenderSpecial(BlockState state) {
         return !isVisible(state) || bridgeTicks != 0;
+    }
+
+    public float getAnimationValue(float partialTicks) {
+        return animation.getValue(partialTicks);
     }
 
     protected void showBlockModel() {

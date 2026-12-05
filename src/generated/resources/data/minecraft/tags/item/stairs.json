@@ -1,5 +1,6 @@
 {
   "values": [
+    "create:copycat_stairs",
     "create:cut_granite_stairs",
     "create:polished_cut_granite_stairs",
     "create:cut_granite_brick_stairs",

@@ -38,13 +38,13 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
         wrapped = originalModel;
     }
 
-    private void gatherOcclusionData(
+    protected void gatherOcclusionData(
             BlockAndTintGetter world,
             BlockPos pos,
             BlockState state,
             BlockState material,
             OcclusionData occlusionData,
-            CopycatBlock copycatBlock) {
+            ICopycatBlock copycatBlock) {
         MutableBlockPos mutablePos = new MutableBlockPos();
         for (Direction face : Iterate.directions) {
             if (!copycatBlock.canFaceBeOccluded(state, face)) continue;
@@ -76,12 +76,12 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
         }
 
         OcclusionData occlusionData = new OcclusionData();
-        if (state.getBlock() instanceof CopycatBlock copycatBlock) {
+        if (state.getBlock() instanceof ICopycatBlock copycatBlock) {
             gatherOcclusionData(blockView, pos, state, material, occlusionData, copycatBlock);
         }
 
         CullFaceRemovalData cullFaceRemovalData = new CullFaceRemovalData();
-        if (state.getBlock() instanceof CopycatBlock copycatBlock) {
+        if (state.getBlock() instanceof ICopycatBlock copycatBlock) {
             for (Direction cullFace : Iterate.directions) {
                 if (copycatBlock.shouldFaceAlwaysRender(state, cullFace)) {
                     cullFaceRemovalData.remove(cullFace);
@@ -178,7 +178,7 @@ public abstract class CopycatModel extends ForwardingBakedModel implements Custo
         }
     }
 
-    private record MaterialFixer(RenderMaterial materialDefault) implements QuadTransform {
+    protected record MaterialFixer(RenderMaterial materialDefault) implements QuadTransform {
         @Override
         public boolean transform(MutableQuadView quad) {
             if (quad.material().blendMode() == BlendMode.DEFAULT) {

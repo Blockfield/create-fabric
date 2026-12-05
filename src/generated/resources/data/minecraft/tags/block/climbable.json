@@ -7,6 +7,7 @@
     "create:copper_ladder",
     "create:andesite_scaffolding",
     "create:brass_scaffolding",
-    "create:copper_scaffolding"
+    "create:copper_scaffolding",
+    "create:copycat_ladder"
   ]
 }

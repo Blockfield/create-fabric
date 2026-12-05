@@ -1,6 +1,7 @@
 package com.simibubi.create.infrastructure.gametest;
 
 import com.simibubi.create.infrastructure.gametest.tests.TestContraptions;
+import com.simibubi.create.infrastructure.gametest.tests.TestCopycats;
 import com.simibubi.create.infrastructure.gametest.tests.TestFluids;
 import com.simibubi.create.infrastructure.gametest.tests.TestItems;
 import com.simibubi.create.infrastructure.gametest.tests.TestMisc;
@@ -17,6 +18,7 @@ public class CreateGameTests {
         TestContraptions.class,
         TestFluids.class,
         TestItems.class,
+        TestCopycats.class,
         TestMisc.class,
         TestPackets.class,
         TestProcessing.class

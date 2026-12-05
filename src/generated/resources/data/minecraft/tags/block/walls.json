@@ -1,5 +1,6 @@
 {
   "values": [
+    "create:copycat_wall",
     "create:cut_granite_wall",
     "create:polished_cut_granite_wall",
     "create:cut_granite_brick_wall",
