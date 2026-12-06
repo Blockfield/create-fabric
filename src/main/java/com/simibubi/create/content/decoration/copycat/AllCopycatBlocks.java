@@ -1,10 +1,16 @@
 package com.simibubi.create.content.decoration.copycat;
 
+import static com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour.interactionBehaviour;
+import static com.simibubi.create.api.behaviour.movement.MovementBehaviour.movementBehaviour;
 import static com.simibubi.create.foundation.data.ModelGen.customItemModel;
 
 import com.simibubi.create.AllCreativeModeTabs;
 import com.simibubi.create.AllTags;
+import com.simibubi.create.AllTags.AllBlockTags;
+import com.simibubi.create.AllTags.AllItemTags;
 import com.simibubi.create.Create;
+import com.simibubi.create.content.contraptions.behaviour.DoorMovingInteraction;
+import com.simibubi.create.content.contraptions.behaviour.TrapdoorMovingInteraction;
 import com.simibubi.create.content.decoration.copycat.shapes.CopycatBeamBlock;
 import com.simibubi.create.content.decoration.copycat.shapes.CopycatBoardBlock;
 import com.simibubi.create.content.decoration.copycat.shapes.CopycatBoxBlock;
@@ -44,6 +50,7 @@ import com.simibubi.create.content.decoration.copycat.shapes.CopycatVerticalStai
 import com.simibubi.create.content.decoration.copycat.shapes.CopycatVerticalStepBlock;
 import com.simibubi.create.content.decoration.copycat.shapes.CopycatWallBlock;
 import com.simibubi.create.content.decoration.copycat.shapes.CopycatWeightedPressurePlateBlock;
+import com.simibubi.create.content.decoration.slidingDoor.SlidingDoorMovementBehaviour;
 import com.simibubi.create.content.kinetics.simpleRelays.BracketedKineticBlockModel;
 import com.simibubi.create.content.kinetics.simpleRelays.CogwheelBlockItem;
 import com.simibubi.create.foundation.data.BuilderTransformers;
@@ -97,6 +104,7 @@ public final class AllCopycatBlocks {
     public static final BlockEntry<CopycatSlabBlock> COPYCAT_SLAB =
             multiState("copycat_slab", CopycatSlabBlock::new)
                     .tag(BlockTags.SLABS)
+                    .loot((lr, block) -> lr.add(block, lr.createSlabItemTable(block)))
                     .item()
                     .tag(ItemTags.SLABS)
                     .recipe(zincStonecutting(2))
@@ -242,10 +250,10 @@ public final class AllCopycatBlocks {
             REGISTRATE
                     .block("copycat_fence", CopycatFenceBlock::new)
                     .transform(BuilderTransformers.copycatShape())
-                    .tag(BlockTags.FENCES)
+                    .tag(BlockTags.FENCES, BlockTags.WOODEN_FENCES)
                     .onRegister(CreateRegistrate.blockModel(() -> CopycatClientModels.fence()))
                     .item()
-                    .tag(ItemTags.FENCES)
+                    .tag(ItemTags.FENCES, ItemTags.WOODEN_FENCES)
                     .recipe(zincStonecutting(2))
                     .transform(customItemModel("copycat_base", "fence"))
                     .register();
@@ -288,6 +296,7 @@ public final class AllCopycatBlocks {
             REGISTRATE
                     .block("copycat_door", p -> new CopycatDoorBlock(BlockSetType.OAK, p))
                     .transform(BuilderTransformers.copycatShape())
+                    .onRegister(interactionBehaviour(new DoorMovingInteraction()))
                     .tag(BlockTags.DOORS, BlockTags.WOODEN_DOORS)
                     .onRegister(CreateRegistrate.blockModel(() -> CopycatClientModels.door()))
                     .item()
@@ -312,6 +321,7 @@ public final class AllCopycatBlocks {
             REGISTRATE
                     .block("copycat_trapdoor", p -> new CopycatTrapdoorBlock(BlockSetType.OAK, p))
                     .transform(BuilderTransformers.copycatShape())
+                    .onRegister(interactionBehaviour(new TrapdoorMovingInteraction()))
                     .tag(BlockTags.TRAPDOORS, BlockTags.WOODEN_TRAPDOORS)
                     .onRegister(CreateRegistrate.blockModel(() -> CopycatClientModels.trapdoor()))
                     .item()
@@ -450,11 +460,13 @@ public final class AllCopycatBlocks {
             REGISTRATE
                     .block("copycat_sliding_door", CopycatSlidingDoorBlock::sliding)
                     .transform(BuilderTransformers.copycatShape())
-                    .tag(BlockTags.DOORS)
+                    .onRegister(interactionBehaviour(new DoorMovingInteraction()))
+                    .onRegister(movementBehaviour(new SlidingDoorMovementBehaviour()))
+                    .tag(BlockTags.DOORS, BlockTags.WOODEN_DOORS, AllBlockTags.NON_DOUBLE_DOOR.tag)
                     .onRegister(
                             CreateRegistrate.blockModel(() -> CopycatClientModels.slidingDoor()))
                     .item()
-                    .tag(ItemTags.DOORS)
+                    .tag(ItemTags.DOORS, AllItemTags.CONTRAPTION_CONTROLLED.tag)
                     .recipe(zincStonecutting(1))
                     .transform(customItemModel("copycat_base", "door"))
                     .register();
@@ -463,11 +475,13 @@ public final class AllCopycatBlocks {
             REGISTRATE
                     .block("copycat_folding_door", CopycatSlidingDoorBlock::folding)
                     .transform(BuilderTransformers.copycatShape())
-                    .tag(BlockTags.DOORS)
+                    .onRegister(interactionBehaviour(new DoorMovingInteraction()))
+                    .onRegister(movementBehaviour(new SlidingDoorMovementBehaviour()))
+                    .tag(BlockTags.DOORS, BlockTags.WOODEN_DOORS, AllBlockTags.NON_DOUBLE_DOOR.tag)
                     .onRegister(
                             CreateRegistrate.blockModel(() -> CopycatClientModels.slidingDoor()))
                     .item()
-                    .tag(ItemTags.DOORS)
+                    .tag(ItemTags.DOORS, AllItemTags.CONTRAPTION_CONTROLLED.tag)
                     .recipe(zincStonecutting(1))
                     .transform(customItemModel("copycat_base", "door"))
                     .register();

@@ -41,24 +41,24 @@ public class CopycatSlidingDoorBlockEntity extends SlidingDoorBlockEntity
         return storage.hasCustomMaterial();
     }
 
+    private void notifyUpperHalf() {
+        if (!hasLevel()) return;
+        BlockPos above = worldPosition.above();
+        BlockState aboveState = level.getBlockState(above);
+        level.sendBlockUpdated(above, aboveState, aboveState, 16);
+        level.getChunkSource().getLightEngine().checkBlock(above);
+    }
+
     @Override
     public void setMaterial(BlockState material) {
         storage.setMaterial(this, material);
-        if (hasLevel()) {
-            BlockPos above = worldPosition.above();
-            BlockState aboveState = level.getBlockState(above);
-            level.sendBlockUpdated(above, aboveState, aboveState, 16);
-        }
+        notifyUpperHalf();
     }
 
     @Override
     public boolean cycleMaterial() {
         boolean changed = storage.cycleMaterial(this);
-        if (changed && hasLevel()) {
-            BlockPos above = worldPosition.above();
-            BlockState aboveState = level.getBlockState(above);
-            level.sendBlockUpdated(above, aboveState, aboveState, 16);
-        }
+        if (changed) notifyUpperHalf();
         return changed;
     }
 
@@ -86,11 +86,7 @@ public class CopycatSlidingDoorBlockEntity extends SlidingDoorBlockEntity
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         storage.read(this, tag, registries, clientPacket);
-        if (clientPacket && hasLevel()) {
-            BlockPos above = worldPosition.above();
-            BlockState aboveState = level.getBlockState(above);
-            level.sendBlockUpdated(above, aboveState, aboveState, 16);
-        }
+        if (clientPacket) notifyUpperHalf();
     }
 
     @Override

@@ -7,6 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +36,11 @@ public class CopycatFenceBlock extends FenceBlock implements IVanillaCopycatBloc
 
     public CopycatFenceBlock(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean connectsTo(BlockState state, boolean isSideSolid, Direction direction) {
+        return state.is(BlockTags.FENCES) || super.connectsTo(state, isSideSolid, direction);
     }
 
     public static List<CopycatPart> getParts(BlockState state) {

@@ -5,6 +5,8 @@
     "create:copper_door",
     "create:train_door",
     "create:framed_glass_door",
-    "create:copycat_door"
+    "create:copycat_door",
+    "create:copycat_sliding_door",
+    "create:copycat_folding_door"
   ]
 }
