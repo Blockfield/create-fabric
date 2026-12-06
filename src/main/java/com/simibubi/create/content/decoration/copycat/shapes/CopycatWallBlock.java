@@ -29,8 +29,19 @@ import java.util.List;
 public class CopycatWallBlock extends WallBlock implements IVanillaCopycatBlock {
 
     private static final CopycatPart POST = CopycatPart.of(4, 0, 4, 12, 16, 12);
-    private static final CopycatPart SIDE_LOW_NORTH = CopycatPart.of(5, 0, 0, 11, 14, 8);
-    private static final CopycatPart SIDE_TALL_NORTH = CopycatPart.of(5, 0, 0, 11, 16, 8);
+    // Trimmed to z=0..4 when a central post is present so arms never overlap the post's top/bottom.
+    private static final CopycatPart ARM_POST_LOW_NORTH =
+            CopycatPart.of(5, 0, 0, 11, 14, 4, Direction.SOUTH);
+    private static final CopycatPart ARM_POST_TALL_NORTH =
+            CopycatPart.of(5, 0, 0, 11, 16, 4, Direction.SOUTH);
+    private static final CopycatPart ARM_HALF_LOW_NORTH =
+            CopycatPart.of(5, 0, 0, 11, 14, 8, Direction.SOUTH);
+    private static final CopycatPart ARM_HALF_TALL_NORTH =
+            CopycatPart.of(5, 0, 0, 11, 16, 8, Direction.SOUTH);
+    private static final CopycatPart STRAIGHT_LOW_Z = CopycatPart.of(5, 0, 0, 11, 14, 16);
+    private static final CopycatPart STRAIGHT_TALL_Z = CopycatPart.of(5, 0, 0, 11, 16, 16);
+    private static final CopycatPart STRAIGHT_LOW_X = CopycatPart.of(0, 0, 5, 16, 14, 11);
+    private static final CopycatPart STRAIGHT_TALL_X = CopycatPart.of(0, 0, 5, 16, 16, 11);
 
     public CopycatWallBlock(Properties properties) {
         super(properties);
@@ -38,17 +49,45 @@ public class CopycatWallBlock extends WallBlock implements IVanillaCopycatBlock 
 
     public static List<CopycatPart> getParts(BlockState state) {
         List<CopycatPart> parts = new ArrayList<>(5);
-        if (state.getValue(UP)) parts.add(POST);
-        addSide(parts, state.getValue(NORTH_WALL), Direction.NORTH);
-        addSide(parts, state.getValue(EAST_WALL), Direction.EAST);
-        addSide(parts, state.getValue(SOUTH_WALL), Direction.SOUTH);
-        addSide(parts, state.getValue(WEST_WALL), Direction.WEST);
+        boolean hasPost = state.getValue(UP);
+        WallSide north = state.getValue(NORTH_WALL);
+        WallSide south = state.getValue(SOUTH_WALL);
+        WallSide east = state.getValue(EAST_WALL);
+        WallSide west = state.getValue(WEST_WALL);
+
+        if (hasPost) {
+            parts.add(POST);
+            addSide(parts, north, Direction.NORTH, true);
+            addSide(parts, east, Direction.EAST, true);
+            addSide(parts, south, Direction.SOUTH, true);
+            addSide(parts, west, Direction.WEST, true);
+            return parts;
+        }
+
+        if (north != WallSide.NONE && north == south) {
+            parts.add(north == WallSide.TALL ? STRAIGHT_TALL_Z : STRAIGHT_LOW_Z);
+        } else {
+            addSide(parts, north, Direction.NORTH, false);
+            addSide(parts, south, Direction.SOUTH, false);
+        }
+
+        if (east != WallSide.NONE && east == west) {
+            parts.add(east == WallSide.TALL ? STRAIGHT_TALL_X : STRAIGHT_LOW_X);
+        } else {
+            addSide(parts, east, Direction.EAST, false);
+            addSide(parts, west, Direction.WEST, false);
+        }
+
         return parts;
     }
 
-    private static void addSide(List<CopycatPart> parts, WallSide side, Direction dir) {
-        if (side == WallSide.LOW) parts.add(SIDE_LOW_NORTH.rotateFromNorth(dir));
-        else if (side == WallSide.TALL) parts.add(SIDE_TALL_NORTH.rotateFromNorth(dir));
+    private static void addSide(
+            List<CopycatPart> parts, WallSide side, Direction dir, boolean hasPost) {
+        if (side == WallSide.LOW) {
+            parts.add((hasPost ? ARM_POST_LOW_NORTH : ARM_HALF_LOW_NORTH).rotateFromNorth(dir));
+        } else if (side == WallSide.TALL) {
+            parts.add((hasPost ? ARM_POST_TALL_NORTH : ARM_HALF_TALL_NORTH).rotateFromNorth(dir));
+        }
     }
 
     @Override

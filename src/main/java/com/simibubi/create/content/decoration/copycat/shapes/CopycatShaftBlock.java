@@ -13,6 +13,8 @@ import io.github.fabricators_of_create.porting_lib.blocks.extensions.Enchantment
 import io.github.fabricators_of_create.porting_lib.blocks.extensions.ExplosionResistanceBlock;
 import io.github.fabricators_of_create.porting_lib.blocks.extensions.LightEmissiveBlock;
 
+import net.createmod.catnip.placement.IPlacementHelper;
+import net.createmod.catnip.placement.PlacementHelpers;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.block.BlockPickInteractionAware;
@@ -25,6 +27,7 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
@@ -86,7 +89,16 @@ public class CopycatShaftBlock extends ShaftBlock
                 ICopycatBlock.useItemOnCopycat(
                         this, stack, state, level, pos, player, hand, hitResult);
         if (res.consumesAction()) return res;
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+
+        // Allow extending shafts along the axis via Create's placement helper,
+        // but never convert a copycat shaft into a girder-encased or regular encased shaft.
+        if (player.isShiftKeyDown() || !player.mayBuild())
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        IPlacementHelper helper = PlacementHelpers.get(placementHelperId);
+        if (helper.matchesItem(stack) && stack.getItem() instanceof BlockItem blockItem)
+            return helper.getOffset(player, level, state, pos, hitResult)
+                    .placeInWorld(level, blockItem, player, hand, hitResult);
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

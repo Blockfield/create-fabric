@@ -1,7 +1,7 @@
 package com.simibubi.create.content.equipment.wrench;
 
-import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.fluids.FluidPropagator;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,16 +37,14 @@ public interface IWrenchableWithBracket extends IWrenchable {
             Player player = context.getPlayer();
             if (!world.isClientSide && !player.isCreative())
                 player.getInventory().placeItemBackInInventory(bracket.get());
-            if (!world.isClientSide && AllBlocks.FLUID_PIPE.has(blockState)) {
+            if (!world.isClientSide && blockState.getBlock() instanceof FluidPipeBlock pipe) {
                 Axis preferred = FluidPropagator.getStraightPipeAxis(blockState);
                 Direction preferredDirection =
                         preferred == null
                                 ? Direction.UP
                                 : Direction.get(AxisDirection.POSITIVE, preferred);
                 BlockState updated =
-                        AllBlocks.FLUID_PIPE
-                                .get()
-                                .updateBlockState(blockState, preferredDirection, null, world, pos);
+                        pipe.updateBlockState(blockState, preferredDirection, null, world, pos);
                 if (updated != blockState) world.setBlockAndUpdate(pos, updated);
             }
             return true;

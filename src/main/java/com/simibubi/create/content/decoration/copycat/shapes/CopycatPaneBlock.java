@@ -27,7 +27,6 @@ import java.util.List;
 
 public class CopycatPaneBlock extends IronBarsBlock implements IVanillaCopycatBlock {
 
-    private static final CopycatPart CENTER = CopycatPart.of(7, 0, 7, 9, 16, 9);
     private static final CopycatPart ARM_NORTH = CopycatPart.of(7, 0, 0, 9, 16, 7, Direction.SOUTH);
 
     public CopycatPaneBlock(Properties properties) {
@@ -36,12 +35,14 @@ public class CopycatPaneBlock extends IronBarsBlock implements IVanillaCopycatBl
 
     public static List<CopycatPart> getParts(BlockState state) {
         List<CopycatPart> parts = new ArrayList<>(5);
-        parts.add(CENTER);
+        int centerSkipMask = 0;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             if (state.getValue(PROPERTY_BY_DIRECTION.get(dir))) {
+                centerSkipMask |= 1 << dir.get3DDataValue();
                 parts.add(ARM_NORTH.rotateFromNorth(dir));
             }
         }
+        parts.add(0, new CopycatPart(7, 0, 7, 9, 16, 9, centerSkipMask));
         return parts;
     }
 

@@ -55,7 +55,6 @@ public class CopycatFluidPipeBlock extends FluidPipeBlock
                 CustomRunningEffectsBlock,
                 EnchantmentBonusBlock {
 
-    private static final CopycatPart CORE = CopycatPart.of(4, 4, 4, 12, 12, 12);
     private static final CopycatPart ARM_NORTH =
             CopycatPart.of(4, 4, 0, 12, 12, 4, Direction.SOUTH);
     private static final CopycatPart ARM_DOWN = CopycatPart.of(4, 0, 4, 12, 4, 12, Direction.UP);
@@ -67,14 +66,22 @@ public class CopycatFluidPipeBlock extends FluidPipeBlock
 
     public static List<CopycatPart> getParts(BlockState state) {
         List<CopycatPart> parts = new ArrayList<>(7);
-        parts.add(CORE);
+        int coreSkipMask = 0;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             if (state.getValue(PROPERTY_BY_DIRECTION.get(dir))) {
+                coreSkipMask |= 1 << dir.get3DDataValue();
                 parts.add(ARM_NORTH.rotateFromNorth(dir));
             }
         }
-        if (state.getValue(DOWN)) parts.add(ARM_DOWN);
-        if (state.getValue(UP)) parts.add(ARM_UP);
+        if (state.getValue(DOWN)) {
+            coreSkipMask |= 1 << Direction.DOWN.get3DDataValue();
+            parts.add(ARM_DOWN);
+        }
+        if (state.getValue(UP)) {
+            coreSkipMask |= 1 << Direction.UP.get3DDataValue();
+            parts.add(ARM_UP);
+        }
+        parts.add(0, new CopycatPart(4, 4, 4, 12, 12, 12, coreSkipMask));
         return parts;
     }
 
@@ -103,7 +110,10 @@ public class CopycatFluidPipeBlock extends FluidPipeBlock
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         InteractionResult res = ICopycatBlock.onWrenchedCopycat(state, context);
         if (res.consumesAction()) return res;
-        return super.onWrenched(state, context);
+        // Never convert a copycat fluid pipe into a regular glass fluid pipe on wrench;
+        // only remove an attached bracket if present.
+        if (tryRemoveBracket(context)) return InteractionResult.SUCCESS;
+        return InteractionResult.PASS;
     }
 
     @Override

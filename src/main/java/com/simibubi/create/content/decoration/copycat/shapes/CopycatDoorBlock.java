@@ -45,11 +45,12 @@ public class CopycatDoorBlock extends DoorBlock implements IVanillaCopycatBlock 
         boolean open = state.getValue(OPEN);
         boolean rightHinge = state.getValue(HINGE) == DoorHingeSide.RIGHT;
         // Vanilla DoorBlock closed panel sits on the OPPOSITE side of FACING (FACING=NORTH ->
-        // z=13..16)
+        // z=13..16). When open, a right-hinged door swings onto facing.getCounterClockWise()
+        // (e.g. FACING=NORTH, HINGE=RIGHT -> WEST_AABB x=13..16).
         Direction panelSide =
                 !open
                         ? facing
-                        : (rightHinge ? facing.getClockWise() : facing.getCounterClockWise());
+                        : (rightHinge ? facing.getCounterClockWise() : facing.getClockWise());
         return List.of(SOUTH_PANEL.rotateFromNorth(panelSide));
     }
 
@@ -57,14 +58,13 @@ public class CopycatDoorBlock extends DoorBlock implements IVanillaCopycatBlock 
         return state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
     }
 
-    private void syncOtherHalfIfEmpty(Level level, BlockState state, BlockPos pos) {
+    private void syncOtherHalf(Level level, BlockState state, BlockPos pos) {
         if (level.isClientSide()) return;
         if (!(level.getBlockEntity(pos) instanceof CopycatBlockEntity selfBe)) return;
         if (!selfBe.hasCustomMaterial()) return;
         BlockPos otherPos = otherHalfPos(state, pos);
         if (level.getBlockState(otherPos).is(this)
-                && level.getBlockEntity(otherPos) instanceof CopycatBlockEntity otherBe
-                && !otherBe.hasCustomMaterial()) {
+                && level.getBlockEntity(otherPos) instanceof CopycatBlockEntity otherBe) {
             otherBe.setMaterial(selfBe.getMaterial());
             otherBe.setConsumedItem(selfBe.getConsumedItem());
         }
@@ -83,7 +83,7 @@ public class CopycatDoorBlock extends DoorBlock implements IVanillaCopycatBlock 
                 ICopycatBlock.useItemOnCopycat(
                         this, stack, state, level, pos, player, hand, hitResult);
         if (res.consumesAction()) {
-            syncOtherHalfIfEmpty(level, state, pos);
+            syncOtherHalf(level, state, pos);
             return res;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
@@ -93,13 +93,11 @@ public class CopycatDoorBlock extends DoorBlock implements IVanillaCopycatBlock 
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        BlockState beforeMat = ICopycatBlock.getMaterial(level, pos);
         InteractionResult res = IVanillaCopycatBlock.super.onWrenched(state, context);
         if (res.consumesAction()) {
             BlockPos otherPos = otherHalfPos(state, pos);
             if (level.getBlockState(otherPos).is(this)
-                    && level.getBlockEntity(otherPos) instanceof CopycatBlockEntity otherBe
-                    && otherBe.getMaterial().equals(beforeMat)) {
+                    && level.getBlockEntity(otherPos) instanceof CopycatBlockEntity otherBe) {
                 otherBe.setMaterial(AllBlocks.COPYCAT_BASE.getDefaultState());
                 otherBe.setConsumedItem(ItemStack.EMPTY);
             }
@@ -108,11 +106,35 @@ public class CopycatDoorBlock extends DoorBlock implements IVanillaCopycatBlock 
     }
 
     @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        if (state.getValue(HALF) == DoubleBlockHalf.UPPER) {
+            Level level = context.getLevel();
+            BlockPos lowerPos = context.getClickedPos().below();
+            BlockState lowerState = level.getBlockState(lowerPos);
+            if (lowerState.is(this)) {
+                UseOnContext lowered =
+                        new UseOnContext(
+                                level,
+                                context.getPlayer(),
+                                context.getHand(),
+                                context.getItemInHand(),
+                                new BlockHitResult(
+                                        context.getClickLocation(),
+                                        context.getClickedFace(),
+                                        lowerPos,
+                                        context.isInside()));
+                return IVanillaCopycatBlock.super.onSneakWrenched(lowerState, lowered);
+            }
+        }
+        return IVanillaCopycatBlock.super.onSneakWrenched(state, context);
+    }
+
+    @Override
     public void setPlacedBy(
             Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         ICopycatBlock.setPlacedByCopycat(this, level, pos, state, placer, stack);
-        syncOtherHalfIfEmpty(level, state, pos);
+        syncOtherHalf(level, state, pos);
     }
 
     @Override

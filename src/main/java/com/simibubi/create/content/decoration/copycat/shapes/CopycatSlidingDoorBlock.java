@@ -113,6 +113,25 @@ public class CopycatSlidingDoorBlock extends SlidingDoorBlock
 
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        BlockPos bePos = lowerPos(state, context.getClickedPos());
+        if (!bePos.equals(context.getClickedPos())) {
+            BlockState lowerState = context.getLevel().getBlockState(bePos);
+            if (lowerState.is(this)) {
+                UseOnContext lowered =
+                        new UseOnContext(
+                                context.getLevel(),
+                                context.getPlayer(),
+                                context.getHand(),
+                                context.getItemInHand(),
+                                new BlockHitResult(
+                                        context.getClickLocation(),
+                                        context.getClickedFace(),
+                                        bePos,
+                                        context.isInside()));
+                onWrenched(lowerState, lowered);
+                return super.onSneakWrenched(lowerState, lowered);
+            }
+        }
         onWrenched(state, context);
         return super.onSneakWrenched(state, context);
     }
