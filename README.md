@@ -40,4 +40,16 @@ Shared mods also need the corresponding server pin and a coordinated server/clie
 - [Fabric addon template](https://github.com/Fabricators-of-Create/create-fabric-addon-template)
 - [Multiloader addon template](https://github.com/Fabricators-of-Create/create-multiloader-addon-template)
 
-Code is licensed under [MIT](LICENSE), as in the upstream project.
+## License
+
+Create's code and original Blockfield additions, including the copycat shape implementations and their tests, are licensed under [MIT](LICENSE).
+
+The Create Team reserves all rights to the upstream Create assets, including those shipped under the `create` namespace in `src/main/resources/assets/` and `src/generated/resources/assets/`. See the [upstream Create Fabric license notice](https://github.com/Fabricators-of-Create/Create/blob/4c3fe779d135d592548e4cb09da04d742d2637b7/LICENSE.md).
+
+The wide-gauge track assets in `src/main/resources/assets/railways/` contain work by [Layers of Railways](https://github.com/Layers-of-Railways/Railway/tree/1.20/dev), whose upstream project distributes its work under the [GNU LGPL v3](https://github.com/Layers-of-Railways/Railway/blob/1.20/dev/LICENSE). The respective authors retain copyright.
+
+The repository's MIT license does not cover these upstream assets. The fork includes them solely to build and run the mod.
+
+### Milk Lib
+
+[`libs/milk-lib-1.1.0-patch+1.21.1.jar`](libs/milk-lib-1.1.0-patch%2B1.21.1.jar) is a vendored build of [Mr. George's Milk Lib port](https://github.com/Mr-George-star/Milk-Lib). Its [MIT license and copyright notice](libs/LICENSE_milk-lib) are reproduced from the JAR.
