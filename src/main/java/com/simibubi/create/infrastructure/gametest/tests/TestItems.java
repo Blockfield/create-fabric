@@ -598,7 +598,11 @@ public class TestItems {
                 });
     }
 
-    @GameTest(template = "fan_processing", timeoutTicks = CreateGameTestHelper.TEN_SECONDS)
+    // Washing 16 gravel gives no flint with p = 0.75^16 (~1%), so retry the roll.
+    @GameTest(
+            template = "fan_processing",
+            timeoutTicks = CreateGameTestHelper.TEN_SECONDS,
+            attempts = 3)
     public static void fanProcessing(CreateGameTestHelper helper) {
         // why does the redstone explode
         BlockPos.betweenClosed(new BlockPos(2, 7, 3), new BlockPos(11, 7, 3))
